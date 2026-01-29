@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<title>Neon Esport Ultimate</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+
+<style>
+body{
+    font-family:'Orbitron',sans-serif;
+    background:#0b0b0f;
+    color:white;
+    text-align:center;
+    padding:30px;
+}
+
+h1{
+    color:#ff2a2a;
+    text-shadow:0 0 12px red;
+}
+
+textarea{
+    width:320px;height:150px;
+    background:#111;color:white;
+    border:1px solid #333;
+    padding:10px;
+}
+
+input,button{
+    margin:5px;
+    padding:8px;
+    background:#111;
+    color:white;
+    border:1px solid #333;
+}
+
+button{
+    background:#ff1a1a;
+    cursor:pointer;
+    box-shadow:0 0 10px red;
+}
+
+.active{background:#ff1a1a;}
+
+.teamBox{
+    display:inline-block;
+    margin:12px;
+    padding:15px;
+    min-width:130px;
+    background:rgba(255,0,0,0.08);
+    border:1px solid rgba(255,0,0,0.5);
+    box-shadow:0 0 12px red;
+}
+
+/* ===== DRABINKA ===== */
+.bracket{
+    display:flex;
+    gap:60px;
+    justify-content:center;
+    margin-top:40px;
+}
+
+.round{
+    display:flex;
+    flex-direction:column;
+    justify-content:space-around;
+    min-height:450px;
+}
+
+.match{
+    background:rgba(255,0,0,0.08);
+    border:1px solid rgba(255,0,0,0.4);
+    padding:10px;
+    margin:15px 0;
+}
+
+.player{padding:5px;}
+.winner{background:#ff1a1a;}
+
+.score{
+    width:45px;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<h1>⚔ NEON ESPORT ULTIMATE ⚔</h1>
+
+<textarea id="players" placeholder="nicki..."></textarea><br>
+
+<button onclick="setMode('teams',this)" class="active">LOSOWANIE TEAMÓW</button>
+<button onclick="setMode('bracket',this)">DRABINKA</button><br>
+
+<div id="extra"></div>
+<button onclick="main()">START</button>
+
+<div id="output"></div>
+
+<script>
+
+let mode="teams";
+let rounds=[];
+
+function shuffle(a){ return a.sort(()=>Math.random()-0.5); }
+function getPlayers(){
+    return document.getElementById("players").value.split("\n").filter(x=>x.trim());
+}
+
+/* ================= TRYBY ================= */
+
+function setMode(m,btn){
+    mode=m;
+    document.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("output").innerHTML="";
+
+    let extra=document.getElementById("extra");
+
+    if(mode==="teams"){
+        extra.innerHTML=`Ile teamów:
+        <input type="number" id="teamCount" value="2" min="2">`;
+    }else{
+        extra.innerHTML="";
+    }
+}
+
+function main(){
+    if(mode==="teams") genTeams();
+    else startBracket();
+}
+
+/* ================= TEAMY ================= */
+
+function genTeams(){
+
+    let players=shuffle(getPlayers());
+    let count=parseInt(document.getElementById("teamCount").value);
+
+    let teams=Array.from({length:count},()=>[]);
+
+    players.forEach((p,i)=>{
+        teams[i%count].push(p);
+    });
+
+    let out=document.getElementById("output");
+    out.innerHTML="";
+
+    teams.forEach((t,i)=>{
+        out.innerHTML+=`
+            <div class="teamBox">
+                <h3>TEAM ${i+1}</h3>
+                ${t.join("<br>")}
+            </div>
+        `;
+    });
+}
+
+/* ================= DRABINKA ================= */
+
+function nextPow2(n){ return 2**Math.ceil(Math.log2(n)); }
+
+function startBracket(){
+
+    let players=shuffle(getPlayers());
+    let size=nextPow2(players.length);
+
+    while(players.length<size) players.push("BYE");
+
+    rounds=[players];
+
+    while(rounds[rounds.length-1].length>1){
+        rounds.push(new Array(rounds[rounds.length-1].length/2).fill(null));
+    }
+
+    render();
+}
+
+function render(){
+
+    let out=document.getElementById("output");
+    out.innerHTML="";
+
+    let bracket=document.createElement("div");
+    bracket.className="bracket";
+
+    rounds.forEach((roundData,r)=>{
+
+        let rd=document.createElement("div");
+        rd.className="round";
+
+        for(let i=0;i<roundData.length;i+=2){
+
+            let match=document.createElement("div");
+            match.className="match";
+
+            let p1=roundData[i];
+            let p2=roundData[i+1];
+
+            let s1=createScore(r,i,0);
+            let s2=createScore(r,i,1);
+
+            let pl1=createPlayer(p1,r,i);
+            let pl2=createPlayer(p2,r,i+1);
+
+            if(rounds[r+1]?.[i/2]===p1) pl1.classList.add("winner");
+            if(rounds[r+1]?.[i/2]===p2) pl2.classList.add("winner");
+
+            match.append(pl1,s1,s2,pl2);
+            rd.appendChild(match);
+        }
+
+        bracket.appendChild(rd);
+    });
+
+    out.appendChild(bracket);
+}
+
+function createPlayer(name){
+    let d=document.createElement("div");
+    d.className="player";
+    d.innerText=name||"TBD";
+    return d;
+}
+
+/* ===== AUTO ZWYCIĘZCA Z WYNIKU ===== */
+function createScore(round,index,pos){
+
+    let i=document.createElement("input");
+    i.type="number";
+    i.className="score";
+
+    i.oninput=()=>{
+        let match=Math.floor(index/2);
+
+        let inputs=i.parentElement.querySelectorAll(".score");
+
+        let a=parseInt(inputs[0].value);
+        let b=parseInt(inputs[1].value);
+
+        if(isNaN(a)||isNaN(b)) return;
+
+        let p1=rounds[round][index];
+        let p2=rounds[round][index+1];
+
+        rounds[round+1][match]= a>b ? p1 : p2;
+
+        render();
+    };
+
+    return i;
+}
+
+setMode("teams",document.querySelector("button"));
+</script>
+
+</body>
+</html>
+    
+  </body>
+  
+</html>
